@@ -1,0 +1,36 @@
+# Flutter-specific
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+build/
+ios/Podfile.lock
+ios/.http/
+macos/Podfile.lock
+# Python-specific (Admin Portal)
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+pip-log.txt
+pip-delete-this-directory.txt
+# Environment-specific
+.env
+local.env
+# Project-specific
+admin_portal/serviceAccountKey.json
+go_helper/google-services.json
+go_helper/ios/Runner/GoogleService-Info.plist
+# IDE
+.vscode/
+.idea/
+*.iml
+*.iws
+# OS
+.DS_Store
+Thumbs.db
