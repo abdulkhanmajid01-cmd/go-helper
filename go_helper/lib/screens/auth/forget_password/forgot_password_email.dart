@@ -128,7 +128,7 @@ class _ForgotPasswordEmailScreenState extends State<ForgotPasswordEmailScreen> {
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(borderRadius),
-                      borderSide: BorderSide(
+                      borderSide: const BorderSide(
                         color: HColors.primary,
                         width: 2.0,
                       ),

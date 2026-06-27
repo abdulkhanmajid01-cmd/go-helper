@@ -60,7 +60,7 @@ class HelpSupportScreen extends StatelessWidget {
                   tilePadding: const EdgeInsets.symmetric(horizontal: 16),
                   childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  leading: Icon(Icons.help_outline, color: HColors.primary, size: 22),
+                  leading: const Icon(Icons.help_outline, color: HColors.primary, size: 22),
                   title: Text(
                     faq['q']!,
                     style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),

@@ -1,60 +1,67 @@
-import 'package:latlong2/latlong.dart';
 
 /// This class handles all money-related calculations for rides.
-/// It works similarly to Uber/InDrive by combining distance, time, and service type.
+/// Fares are now based on fuel consumption, petrol price (380), and profit margins.
 class FareCalculator {
   
   // -- CONSTANTS (The "Rules" of pricing) --
+  static const double petrolPrice = 380.0;    // Price per Liter (Current: Rs 380)
   
-  static const double baseFare = 50.0;        // Starting price (Base fee)
-  static const double ratePerKm = 35.0;      // Price for every 1 KM traveled
-  static const double ratePerMinute = 2.0;    // Price for every 1 minute of estimated time
-  static const int minimumFare = 100;        // The lowest price a driver will accept
+  // Fuel Consumption (KM per Liter)
+  static const double bikeKmPerL = 45.0;      // 45 KM per Liter for bikes
+  static const double carKmPerL = 12.0;       // 12 KM per Liter for standard cars
+  static const double heavyKmPerL = 8.0;       // 8 KM per Liter for recovery/heavy vehicles
   
-  /// Calculates the recommended fare based on distance and service type.
+  // Profit Margins (Percentage of fuel cost)
+  static const double driverProfitPercent = 0.15; // 15% Profit for the driver
+  static const double appProfitPercent = 0.05;    // 5% Profit for the app
+  static const double totalMarkup = 1.0 + driverProfitPercent + appProfitPercent; // 1.20 Total multiplier (120% of cost)
+
+  /// Calculates 3 fare options: Minimum (Economy), Recommended (Comfort), and Priority.
   /// [distanceInKm] is the direct path between points.
-  /// [serviceType] determines the multiplier (AC cars cost more than bikes).
+  /// [serviceType] determines the fuel efficiency used.
+  static Map<String, int> calculateFareOptions({
+    required double distanceInKm,
+    required String serviceType,
+  }) {
+    // 1. Determine Fuel Efficiency (KM/L) based on service type
+    double kmPerL = carKmPerL;
+    switch (serviceType.toLowerCase()) {
+      case 'bike':
+        kmPerL = bikeKmPerL;
+        break;
+      case 'recovery':
+      case 'mechanic':
+        kmPerL = heavyKmPerL;
+        break;
+      default:
+        kmPerL = carKmPerL;
+    }
+    
+    // 2. Base Fuel Cost = (Distance / KMperL) * Petrol Price
+    double fuelCost = (distanceInKm / kmPerL) * petrolPrice;
+    
+    // Safety minimum for very short distances
+    if (fuelCost < 50) fuelCost = 50;
+
+    // 3. Minimum Fare = Cost + 20% Markup (15% Driver + 5% App)
+    int minFare = (fuelCost * totalMarkup).round();
+    
+    // 4. Generate 3 Suggestions
+    return {
+      'Budget': minFare,                         // The bare minimum (Cost + Profit)
+      'Standard': (minFare * 1.25).round(),      // A more comfortable price (+25%)
+      'Priority': (minFare * 1.5).round(),       // High priority / Peak price (+50%)
+    };
+  }
+  
+  /// DEPRECATED: Use calculateFareOptions instead. 
+  /// Maintained for temporary compatibility.
   static int calculateFare({
     required double distanceInKm,
     required String serviceType,
   }) {
-    // 1. ESTIMATE TIME
-    // In a real city, cars move at about 25-30 km/h on average.
-    // Time (min) = (Distance / Speed) * 60
-    double estimatedTimeMinutes = (distanceInKm / 30) * 60;
-    
-    // 2. BASE CALCULATION (Distance + Time)
-    // Formula: Base + (KM * Rate) + (Minutes * Rate)
-    double calculatedTotal = baseFare + 
-                             (distanceInKm * ratePerKm) + 
-                             (estimatedTimeMinutes * ratePerMinute);
-    
-    // 3. SERVICE MULTIPLIER (Realistic Pricing tiers)
-    double multiplier = 1.0;
-    switch (serviceType.toLowerCase()) {
-      case 'bike':
-        multiplier = 0.8; // Bikes are cheaper (80% of standard)
-        break;
-      case 'cab':
-      case 'mechanic':
-        multiplier = 1.5; // Cabs/Mechanics are premium (150%)
-        break;
-      case 'recovery':
-        multiplier = 3.5; // Heavy recovery trucks are very expensive (350%)
-        break;
-      default:
-        multiplier = 1.0;
-    }
-    
-    // 4. FINAL RESULT
-    int finalFare = (calculatedTotal * multiplier).round();
-    
-    // 5. SAFETY CHECK (Ensure we never go below the minimum)
-    if (finalFare < minimumFare) {
-      return minimumFare;
-    }
-    
-    return finalFare;
+    final options = calculateFareOptions(distanceInKm: distanceInKm, serviceType: serviceType);
+    return options['Budget']!;
   }
 
   /// Estimates travel time for display purposes.

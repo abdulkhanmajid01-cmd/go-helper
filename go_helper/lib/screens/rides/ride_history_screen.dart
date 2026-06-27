@@ -27,9 +27,27 @@ class RideHistoryScreen extends StatelessWidget {
               stream: FirebaseFirestore.instance
                   .collection('rides')
                   .where(isDriver ? 'driverId' : 'customerId', isEqualTo: user.uid)
-                  .orderBy('timestamp', descending: true)
+                  // .orderBy('timestamp', descending: true) // ❌ REMOVED: To avoid missing index errors and missing field exclusions
                   .snapshots(),
               builder: (context, snapshot) {
+                if (snapshot.hasError) {
+                  return Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(20.0),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(Icons.error_outline, size: 60, color: Colors.red),
+                          const SizedBox(height: 10),
+                          const Text('Error loading history', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+                          const SizedBox(height: 10),
+                          Text(snapshot.error.toString(), textAlign: TextAlign.center, style: const TextStyle(color: Colors.grey)),
+                        ],
+                      ),
+                    ),
+                  );
+                }
+
                 if (snapshot.connectionState == ConnectionState.waiting) {
                   return const Center(child: CircularProgressIndicator());
                 }
@@ -55,11 +73,29 @@ class RideHistoryScreen extends StatelessWidget {
                   );
                 }
 
+                // 🟢 SYNC FIX: Filter and Sort in-memory
+                final docs = snapshot.data!.docs;
+                final sortedDocs = docs.where((doc) {
+                  final data = doc.data() as Map<String, dynamic>;
+                  // Filter out "all" broadcasts for drivers (they should only see accepted rides)
+                  if (isDriver && data['driverId'] == 'all') return false;
+                  return true;
+                }).toList();
+
+                // Sort by timestamp descending
+                sortedDocs.sort((a, b) {
+                  final aTime = (a.data() as Map<String, dynamic>)['timestamp'] as Timestamp?;
+                  final bTime = (b.data() as Map<String, dynamic>)['timestamp'] as Timestamp?;
+                  if (aTime == null) return 1;
+                  if (bTime == null) return -1;
+                  return bTime.compareTo(aTime);
+                });
+
                 return ListView.builder(
                   padding: const EdgeInsets.all(16),
-                  itemCount: snapshot.data!.docs.length,
+                  itemCount: sortedDocs.length,
                   itemBuilder: (context, index) {
-                    final ride = snapshot.data!.docs[index].data() as Map<String, dynamic>;
+                    final ride = sortedDocs[index].data() as Map<String, dynamic>;
                     return _buildRideItem(context, ride, screenWidth);
                   },
                 );

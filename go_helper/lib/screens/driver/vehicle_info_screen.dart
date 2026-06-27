@@ -106,7 +106,7 @@ class _VehicleInfoScreenState extends State<VehicleInfoScreen> {
                           color: HColors.primary.withOpacity(0.1),
                           shape: BoxShape.circle,
                         ),
-                        child: Icon(Icons.directions_car, size: 60, color: HColors.primary),
+                        child: const Icon(Icons.directions_car, size: 60, color: HColors.primary),
                       ),
                     ),
                     const SizedBox(height: 30),

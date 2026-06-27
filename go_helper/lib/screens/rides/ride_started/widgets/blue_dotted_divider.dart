@@ -16,7 +16,7 @@ class BlueDottedDivider extends StatelessWidget {
           (index) => Expanded(
             child: Container(
               height: 1.2,
-              margin: EdgeInsets.symmetric(horizontal: 1),
+              margin: const EdgeInsets.symmetric(horizontal: 1),
               decoration: BoxDecoration(
                 color: HColors.primary.withOpacity(0.3),
                 borderRadius: BorderRadius.circular(1),

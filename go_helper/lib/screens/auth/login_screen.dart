@@ -74,7 +74,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(borderRadius),
-                      borderSide: BorderSide(color: HColors.primary),
+                      borderSide: const BorderSide(color: HColors.primary),
                     ),
                     contentPadding: EdgeInsets.symmetric(
                       horizontal: screenWidth * 0.04,
@@ -124,7 +124,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(borderRadius),
-                      borderSide: BorderSide(color: HColors.primary),
+                      borderSide: const BorderSide(color: HColors.primary),
                     ),
                     contentPadding: EdgeInsets.symmetric(
                       horizontal: screenWidth * 0.04,
@@ -207,7 +207,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             ? SizedBox(
                               width: screenWidth * 0.06,
                               height: screenWidth * 0.06,
-                              child: CircularProgressIndicator(
+                              child: const CircularProgressIndicator(
                                 strokeWidth: 3,
                                 color: HColors.primary,
                               ),

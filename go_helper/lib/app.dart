@@ -45,18 +45,19 @@ class _AppState extends State<App> {
   @override
   Widget build(BuildContext context) {
     if (!_initialized) {
-      return MaterialApp(
+      return const MaterialApp(
+        debugShowCheckedModeBanner: false,
         home: Scaffold(
           backgroundColor: HColors.primary,
           body: Center(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const CircularProgressIndicator(color: Colors.white),
-                const SizedBox(height: 20),
+                CircularProgressIndicator(color: Colors.white),
+                SizedBox(height: 20),
                 Text(
                   'Loading Go Helper...',
-                  style: const TextStyle(color: Colors.white, fontSize: 18),
+                  style: TextStyle(color: Colors.white, fontSize: 18),
                 ),
               ],
             ),
@@ -83,40 +84,9 @@ class _AppState extends State<App> {
     );
   }
 
-  ThemeData _buildThemeData() {
-    return ThemeData(
-      primaryColor: HColors.primary,
-      scaffoldBackgroundColor: Colors.white,
-      useMaterial3: true,
-      fontFamily: 'Poppins',
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: HColors.primary,
-        primary: HColors.primary,
-        secondary: HColors.secondary,
-        background: Colors.white,
-        surface: Colors.white,
-      ),
-      textTheme: const TextTheme(
-        displayLarge: TextStyle(fontSize: 32, fontWeight: FontWeight.bold, color: Colors.black),
-        bodyLarge: TextStyle(fontSize: 16, color: Colors.black),
-        bodyMedium: TextStyle(fontSize: 14, color: Colors.black),
-      ),
-      elevatedButtonTheme: ElevatedButtonThemeData(
+  
         style: ElevatedButton.styleFrom(
-          backgroundColor: HColors.primary,
-          foregroundColor: Colors.white,
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        ),
-      ),
-      inputDecorationTheme: InputDecorationTheme(
-        filled: true,
-        fillColor: Colors.grey.shade50,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: HColors.greyshade),
-        ),
-      ),
+          foregroundColor = Colors.white,
     );
   }
 }

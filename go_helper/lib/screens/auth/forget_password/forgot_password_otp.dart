@@ -162,7 +162,7 @@ class _ForgotPasswordOTPScreenState extends State<ForgotPasswordOTPScreen> {
                             ),
                             focusedBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(borderRadius),
-                              borderSide: BorderSide(
+                              borderSide: const BorderSide(
                                 color: HColors.primary,
                                 width: 2.0,
                               ),

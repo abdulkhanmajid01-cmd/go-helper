@@ -142,7 +142,7 @@ class _CancelRideReasonScreenState extends State<CancelRideReasonScreen> {
                   contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                 ),
               );
-            }).toList(),
+            }),
             if (_selectedReason == 'Other (Please specify)') ...[
               const SizedBox(height: 10),
               TextField(

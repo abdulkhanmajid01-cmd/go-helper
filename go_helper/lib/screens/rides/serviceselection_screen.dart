@@ -40,6 +40,8 @@ class _ServiceSelectionScreenState extends State<ServiceSelectionScreen> {
 
   // For Courier Fare
   int _courierFare = 250;
+  Map<String, int>? _fareOptions;
+  String _selectedTier = 'Budget';
 
   @override
   void initState() {
@@ -51,33 +53,25 @@ class _ServiceSelectionScreenState extends State<ServiceSelectionScreen> {
     _calculateFare();
   }
 
-  // This function calculates how much the trip will cost
   void _calculateFare() {
     print("📍 ServiceSelectionScreen: Calculating Fare...");
     
-    // Only calculate if we have both pick-up and drop-off points
     if (_fromLocation != null && _toLocation != null) {
-      final Distance distance = Distance();
-      
-      // Step 1: Get the distance in KM between the two map points
-      double distanceInKm =
-          distance.as(LengthUnit.Meter, _fromLocation!, _toLocation!) / 1000;
+      const Distance distance = Distance();
+      double distanceInKm = distance.as(LengthUnit.Meter, _fromLocation!, _toLocation!) / 1000;
 
-      // Step 2: Use our new FareCalculator (Uber Logic) to get a realistic price
-      // This considers the distance AND the type of vehicle (Bike vs Cab)
-      int calculatedFare = FareCalculator.calculateFare(
+      // Use the new multi-tier calculator
+      final options = FareCalculator.calculateFareOptions(
         distanceInKm: distanceInKm,
         serviceType: _selectedSubCategory ?? widget.selectedCategory,
       );
 
-      // Step 3: Update the screen UI with the new price
       setState(() {
-        _courierFare = calculatedFare;
+        _fareOptions = options;
+        _courierFare = options[_selectedTier]!;
       });
       
-      print(
-        "💰 ServiceSelectionScreen Fare: Distance=${distanceInKm.toStringAsFixed(2)}km, Fare=Rs$_courierFare",
-      );
+      print("💰 Fare Options: $options");
     }
   }
 
@@ -177,12 +171,13 @@ class _ServiceSelectionScreenState extends State<ServiceSelectionScreen> {
             Expanded(
               child: _buildCategoryStyleOptionCard(
                 title: 'Car Recovery',
-                iconAsset: HImages.courierIcon,
+                iconAsset: HImages.truckIcon,
                 isSelected: _selectedSubCategory == 'recovery',
                 onTap: () {
                   setState(() {
                     _selectedSubCategory = 'recovery';
                   });
+                  _calculateFare();
                 },
               ),
             ),
@@ -197,6 +192,7 @@ class _ServiceSelectionScreenState extends State<ServiceSelectionScreen> {
                   setState(() {
                     _selectedSubCategory = 'mechanic';
                   });
+                  _calculateFare();
                 },
               ),
             ),
@@ -239,6 +235,7 @@ class _ServiceSelectionScreenState extends State<ServiceSelectionScreen> {
                   setState(() {
                     _selectedSubCategory = 'bike';
                   });
+                  _calculateFare();
                 },
               ),
             ),
@@ -253,17 +250,97 @@ class _ServiceSelectionScreenState extends State<ServiceSelectionScreen> {
                   setState(() {
                     _selectedSubCategory = 'cab';
                   });
+                  _calculateFare();
                 },
               ),
             ),
           ],
         ),
 
+        // Fare Tier Suggestions
+        if (_fareOptions != null) ...[
+          SizedBox(height: screenWidth * 0.05),
+          _buildFareTierSuggestions(screenWidth),
+        ],
+
         // Fare Adjustment
         if (_selectedSubCategory != null) ...[
           SizedBox(height: screenWidth * 0.05),
           _buildSimpleFareAdjustment(context),
         ],
+      ],
+    );
+  }
+
+  Widget _buildFareTierSuggestions(double screenWidth) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Recommended Fares',
+          style: TextStyle(
+            fontSize: screenWidth * 0.035,
+            fontWeight: FontWeight.bold,
+            color: Colors.grey.shade700,
+          ),
+        ),
+        SizedBox(height: screenWidth * 0.03),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: _fareOptions!.entries.map((entry) {
+            bool isSelected = _selectedTier == entry.key;
+            return Expanded(
+              child: GestureDetector(
+                onTap: () {
+                  setState(() {
+                    _selectedTier = entry.key;
+                    _courierFare = entry.value;
+                  });
+                },
+                child: Container(
+                  margin: EdgeInsets.symmetric(horizontal: screenWidth * 0.01),
+                  padding: EdgeInsets.symmetric(vertical: screenWidth * 0.03),
+                  decoration: BoxDecoration(
+                    color: isSelected ? HColors.primary : Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: isSelected ? HColors.primary : Colors.grey.shade300,
+                      width: 1.5,
+                    ),
+                    boxShadow: isSelected ? [
+                      BoxShadow(
+                        color: HColors.primary.withOpacity(0.3),
+                        blurRadius: 8,
+                        offset: const Offset(0, 4),
+                      )
+                    ] : [],
+                  ),
+                  child: Column(
+                    children: [
+                      Text(
+                        entry.key,
+                        style: TextStyle(
+                          fontSize: screenWidth * 0.028,
+                          fontWeight: FontWeight.bold,
+                          color: isSelected ? Colors.white : Colors.grey.shade600,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Rs ${entry.value}',
+                        style: TextStyle(
+                          fontSize: screenWidth * 0.032,
+                          fontWeight: FontWeight.bold,
+                          color: isSelected ? Colors.white : HColors.primary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          }).toList(),
+        ),
       ],
     );
   }
@@ -363,10 +440,23 @@ class _ServiceSelectionScreenState extends State<ServiceSelectionScreen> {
               ),
               child: IconButton(
                 onPressed: () {
-                  if (_courierFare > 100) {
+                  // GET MINIMUM ALLOWED FARE (Budget)
+                  int minAllowed = _fareOptions?['Budget'] ?? 100;
+                  
+                  if (_courierFare > minAllowed) {
                     setState(() {
                       _courierFare -= 50;
+                      // Ensure it doesn't dip below minimum even after subtraction
+                      if (_courierFare < minAllowed) _courierFare = minAllowed;
                     });
+                  } else {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('Cannot go below minimum fare of Rs $minAllowed'),
+                        backgroundColor: Colors.orange,
+                        duration: const Duration(seconds: 1),
+                      ),
+                    );
                   }
                 },
                 icon: Icon(
@@ -519,7 +609,7 @@ class _ServiceSelectionScreenState extends State<ServiceSelectionScreen> {
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.white,
-              side: BorderSide(color: HColors.primary, width: 2),
+              side: const BorderSide(color: HColors.primary, width: 2),
               padding: EdgeInsets.symmetric(
                 horizontal: screenWidth * 0.04,
                 vertical: screenWidth * 0.035,

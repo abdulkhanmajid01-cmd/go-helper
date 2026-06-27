@@ -21,6 +21,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
   StreamSubscription<DocumentSnapshot>? _userStream;
   Map<String, dynamic>? _driverData;
   Timer? _refreshTimer;
+  StreamSubscription<QuerySnapshot>? _rideSubscription;
   bool _isAccepting = false; // Prevent double-accept
   final Set<String> _declinedRides = {};
 
@@ -28,9 +29,8 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
   void initState() {
     super.initState();
     _listenToDriverData();
+    _listenForAcceptedRides();
     // 🟢 UI AUTO-REFRESH:
-    // This timer ensures the dashboard "hides" expired requests even if 
-    // nothing changes in the database.
     _refreshTimer = Timer.periodic(const Duration(seconds: 10), (timer) {
       if (mounted) setState(() {});
     });
@@ -46,7 +46,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
           .listen((snapshot) {
         if (snapshot.exists && mounted) {
           setState(() {
-            _driverData = snapshot.data() as Map<String, dynamic>?;
+            _driverData = snapshot.data();
           });
           
           final isApprovedField = _driverData?['isApproved'] == true;
@@ -64,11 +64,56 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
     }
   }
 
+  void _listenForAcceptedRides() {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+
+    _rideSubscription = FirebaseFirestore.instance
+        .collection('rides')
+        .where('driverId', isEqualTo: user.uid)
+        .snapshots()
+        .listen((snapshot) {
+      if (snapshot.docs.isNotEmpty && mounted) {
+        for (var doc in snapshot.docs) {
+          final data = doc.data();
+          final status = data['status'];
+          final originalRideId = data['originalRideId'];
+
+          if (status == 'accepted') {
+            print("🎉 Ride ${doc.id} matched and accepted! Starting trip...");
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => DriverRideScreen(
+                  rideId: doc.id,
+                  rideData: data,
+                ),
+              ),
+            );
+            return; // Exit loop after navigating
+          } else if (status == 'rejected' && originalRideId != null) {
+            // 🔄 Re-negotiation logic: Remove from declined so it shows up again
+            if (_declinedRides.contains(originalRideId)) {
+              setState(() {
+                _declinedRides.remove(originalRideId);
+              });
+              _showSnackBar('Your offer was rejected. You can try a different price!', Colors.orange);
+              
+              // Reset status back to pending so it doesn't keep triggering
+              FirebaseFirestore.instance.collection('rides').doc(doc.id).update({'status': 'pending'});
+            }
+          }
+        }
+      }
+    });
+  }
+
   @override
   void dispose() {
     _refreshTimer?.cancel();
     _positionStream?.cancel();
     _userStream?.cancel();
+    _rideSubscription?.cancel();
     super.dispose();
   }
 
@@ -135,7 +180,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
   }
 
   // Accept a ride request
-  void _acceptRide(String rideId, Map<String, dynamic> rideData) async {
+  void _acceptRideAtCustomerPrice(String rideId, Map<String, dynamic> rideData) async {
     if (_isAccepting) return;
     setState(() => _isAccepting = true);
 
@@ -143,59 +188,67 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
       final user = FirebaseAuth.instance.currentUser;
       if (user == null) return;
 
-      // 1. Double check the ride is still pending (another driver may have accepted)
+      // 1. Check if still pending
       final freshDoc = await FirebaseFirestore.instance.collection('rides').doc(rideId).get();
       if (!freshDoc.exists || freshDoc.data()?['status'] != 'pending') {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Sorry, this ride was already taken!'), backgroundColor: Colors.orange)
-          );
-        }
-        return;
+         _showSnackBar('Ride no longer available', Colors.orange);
+         return;
       }
 
-      // 2. Accept: Update status AND add my driver info
-      await FirebaseFirestore.instance.collection('rides').doc(rideId).update({
-        'status': 'accepted',
-        'driverId': user.uid,
-        'driverName': _driverData?['fullName'] ?? 'Driver',
-        'carModel': _driverData?['vehicleModel'] ?? 'Vehicle',
-        'licensePlate': _driverData?['licensePlate'] ?? '...',
-        'driverRating': _driverData?['rating'] ?? 5.0,
-        'driverStartTime': FieldValue.serverTimestamp(),
-      });
+      // 2. Instead of starting trip, we send an OFFER at the customer's price
+      int customerFare = rideData['fare'] ?? 0;
+      
+      // Send offer
+      await _sendFareOffer(rideId, rideData, customerFare);
 
-      print("Ride $rideId ACCEPTED by ${_driverData?['fullName']}");
-
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Ride Accepted! Moving to Trip Screen...'), backgroundColor: Colors.green)
-        );
-
-        // Move to the actual Trip Screen
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => DriverRideScreen(
-              rideId: rideId,
-              rideData: {
-                ...rideData,
-                'driverName': _driverData?['fullName'],
-                'carModel': _driverData?['vehicleModel'],
-              },
-            ),
-          ),
-        );
-      }
+      _showSnackBar('Offer sent! Waiting for customer to accept...', Colors.blue);
+      
     } catch (e) {
-      print(" Accept Ride Error: e");
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error accepting ride: $e'), backgroundColor: Colors.red)
-        );
-      }
+      print("Accept Offer Error: $e");
     } finally {
       if (mounted) setState(() => _isAccepting = false);
+    }
+  }
+
+  Future<void> _sendFareOffer(String rideId, Map<String, dynamic> data, int amount) async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+
+    // Create/Update a specific ride doc for this driver-customer pair
+    String customerId = data['customerId'];
+    String specificRideId = 'RIDE_${customerId}_${user.uid}';
+
+    await FirebaseFirestore.instance.collection('rides').doc(specificRideId).set({
+      'rideId': specificRideId,
+      'originalRideId': rideId, // 🔑 Store original ID for re-negotiation tracking
+      'fare': amount,
+      'customerId': customerId,
+      'customerName': data['customerName'] ?? 'Customer',
+      'driverId': user.uid,
+      'driverName': _driverData?['fullName'] ?? 'Driver',
+      'carModel': _driverData?['vehicleModel'] ?? 'Vehicle',
+      'licensePlate': _driverData?['licensePlate'] ?? '...',
+      'driverRating': _driverData?['rating'] ?? 5.0,
+      'status': 'pending', // Waiting for customer to accept
+      'serviceType': data['serviceType'],
+      'fromLocation': data['fromLocation'],
+      'toLocation': data['toLocation'],
+      'fromCoordinates': data['fromCoordinates'],
+      'toCoordinates': data['toCoordinates'],
+      'timestamp': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+    
+    // Also update current state to show waiting
+    setState(() {
+      _declinedRides.add(rideId); // Hide the broadcast one as we've made an offer
+    });
+  }
+
+  void _showSnackBar(String message, Color color) {
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message), backgroundColor: color)
+      );
     }
   }
 
@@ -262,7 +315,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
           Switch(
             value: _isOnline,
             onChanged: (value) => _toggleOnline(value),
-            activeColor: Colors.green,
+            activeThumbColor: Colors.green,
           ),
           Padding(
             padding: const EdgeInsets.only(right: 15),
@@ -596,7 +649,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
               const SizedBox(width: 8),
               Expanded(
                 child: ElevatedButton(
-                  onPressed: _isAccepting ? null : () => _acceptRide(rideId, data),
+                  onPressed: _isAccepting ? null : () => _acceptRideAtCustomerPrice(rideId, data),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.green,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -634,10 +687,14 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       IconButton(
-                        onPressed: () {
-                          if (offerFare > 50) setState(() => offerFare -= 50);
-                        },
-                        icon: const Icon(Icons.remove_circle_outline, color: Colors.blue, size: 30),
+                        onPressed: offerFare > currentFare 
+                          ? () => setState(() => offerFare -= 50)
+                          : null, // 🔒 Disabled if at or below customer price
+                        icon: Icon(
+                          Icons.remove_circle_outline, 
+                          color: offerFare > currentFare ? Colors.blue : Colors.grey, 
+                          size: 30
+                        ),
                       ),
                       Text(
                         'Rs $offerFare',
@@ -663,27 +720,15 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                       final user = FirebaseAuth.instance.currentUser;
                       if (user == null) return;
                       
-                      // We must update the specific individual driver's ride doc so Customer can listen to it.
-                      String customerId = data['customerId'];
-                      String specificRideId = 'RIDE_${customerId}_${user.uid}';
+                      // Safety Check: No less than customer's selected price
+                      if (offerFare < currentFare) {
+                        _showSnackBar('Offer cannot be less than customer\'s price', Colors.orange);
+                        return;
+                      }
+
+                      await _sendFareOffer(rideId, data, offerFare);
                       
-                      await FirebaseFirestore.instance.collection('rides').doc(specificRideId).set({
-                        'fare': offerFare,
-                        'customerName': data['customerName'],
-                        'customerId': data['customerId'],
-                        'driverId': user.uid,
-                        'driverName': _driverData!['fullName'] ?? 'Driver',
-                        'status': 'pending', // Keeps it pending so it shows on UI
-                        'serviceType': data['serviceType'] ?? _driverData!['serviceType'], // Preserve service type!
-                        'timestamp': FieldValue.serverTimestamp(), // 🔑 CRITICAL: For ordering and history!
-                        // retain locations just in case
-                        'fromLocation': data['fromLocation'],
-                        'toLocation': data['toLocation'],
-                      }, SetOptions(merge: true));
-                      
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('Offer sent: Rs $offerFare'), backgroundColor: Colors.blue),
-                      );
+                      _showSnackBar('Offer sent: Rs $offerFare', Colors.blue);
                     } catch (e) {
                       print("Offer Error: $e");
                     }

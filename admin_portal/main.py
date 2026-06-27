@@ -295,13 +295,18 @@ async def dashboard(request: Request):
     if not firebase_initialized:
         display_error = "Firebase not found. Check if serviceAccountKey.json is in the admin_portal folder."
 
-    return templates.TemplateResponse("index.html", {
-        "request": request, "error": display_error,
-        "counts": cache.counts, "rides": cache.recent_rides,
-        "pending_drivers": cache.pending_drivers,
-        "approved_drivers": cache.approved_drivers,
-        "rejected_drivers": cache.rejected_drivers,
-    })
+    return templates.TemplateResponse(
+        request=request,
+        name="index.html",
+        context={
+            "error": display_error,
+            "counts": cache.counts,
+            "rides": cache.recent_rides,
+            "pending_drivers": cache.pending_drivers,
+            "approved_drivers": cache.approved_drivers,
+            "rejected_drivers": cache.rejected_drivers,
+        }
+    )
 
 @app.get("/api/stats")
 async def get_stats():

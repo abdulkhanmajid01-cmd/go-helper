@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_helper/utils/constants/colors.dart';
 import 'package:go_helper/model/chat_message.dart';
-import 'package:go_helper/shared/widgets/blue_dotted_divider.dart';
 
 class ChatSection extends StatelessWidget {
   final TextEditingController messageController;
@@ -102,7 +101,7 @@ class ChatSection extends StatelessWidget {
             color: HColors.primary.withOpacity(0.1),
             blurRadius: 8,
             spreadRadius: 1,
-            offset: Offset(0, 2),
+            offset: const Offset(0, 2),
           ),
         ],
         border: Border.all(color: HColors.primary.withOpacity(0.2), width: 1),
@@ -143,7 +142,7 @@ class ChatSection extends StatelessWidget {
             margin: EdgeInsets.only(right: screenWidth * 0.02),
             width: screenWidth * 0.09,
             height: screenWidth * 0.09,
-            decoration: BoxDecoration(
+            decoration: const BoxDecoration(
               color: HColors.primary,
               shape: BoxShape.circle,
             ),

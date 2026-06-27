@@ -4,6 +4,7 @@ import 'package:go_helper/utils/constants/colors.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:geocoding/geocoding.dart';
+import 'package:go_helper/shared/widgets/osm_location_search.dart';
 
 class SimpleFromToSection extends StatefulWidget {
   final String fromText;
@@ -245,7 +246,7 @@ class _SimpleFromToSectionState extends State<SimpleFromToSection> {
 
     try {
       // Simulate API call delay
-      await Future.delayed(Duration(milliseconds: 300));
+      await Future.delayed(const Duration(milliseconds: 300));
 
       // Search in cities first
       final cityResults =
@@ -288,256 +289,29 @@ class _SimpleFromToSectionState extends State<SimpleFromToSection> {
   }
 
   void _showSearchSheet(BuildContext context, {required bool isFrom}) {
-    final searchController =
-        isFrom ? _fromSearchController : _toSearchController;
-    searchController.clear();
-
-    setState(() {
-      _searchResults = _pakistanCities.take(5).toList();
-      if (isFrom) {
-        _showFromSearch = true;
-      } else {
-        _showToSearch = true;
-      }
-    });
-
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      shape: RoundedRectangleBorder(
+      shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (context) {
-        final screenWidth = MediaQuery.of(context).size.width;
-
-        return StatefulBuilder(
-          builder: (context, setState) {
-            return Container(
-              height: MediaQuery.of(context).size.height * 0.7,
-              padding: EdgeInsets.all(16),
-              child: Column(
-                children: [
-                  Container(
-                    width: 40,
-                    height: 4,
-                    margin: EdgeInsets.only(bottom: 16),
-                    decoration: BoxDecoration(
-                      color: Colors.grey.shade300,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-
-                  Text(
-                    isFrom ? 'Search Pickup Location' : 'Search Destination',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                  ),
-
-                  SizedBox(height: 16),
-
-                  // Search Bar
-                  Container(
-                    decoration: BoxDecoration(
-                      color: Colors.grey.shade100,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            controller: searchController,
-                            autofocus: true,
-                            decoration: InputDecoration(
-                              hintText:
-                                  isFrom
-                                      ? 'Search pickup...'
-                                      : 'Search destination...',
-                              border: InputBorder.none,
-                              contentPadding: EdgeInsets.symmetric(
-                                horizontal: 16,
-                                vertical: 14,
-                              ),
-                            ),
-                            onChanged: (value) {
-                              _performSearch(value, isFrom: isFrom);
-                              setState(() {});
-                            },
-                          ),
-                        ),
-                        if (_isSearching)
-                          Padding(
-                            padding: EdgeInsets.all(12),
-                            child: SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            ),
-                          )
-                        else if (searchController.text.isNotEmpty)
-                          IconButton(
-                            icon: Icon(Icons.clear, size: 20),
-                            onPressed: () {
-                              searchController.clear();
-                              _performSearch('', isFrom: isFrom);
-                              setState(() {});
-                            },
-                          ),
-                      ],
-                    ),
-                  ),
-
-                  SizedBox(height: 20),
-
-                  // Search Results
-                  Expanded(
-                    child: ListView(
-                      children: [
-                        // Current Location Option (only for FROM)
-                        if (isFrom)
-                          ListTile(
-                            leading: Container(
-                              width: 40,
-                              height: 40,
-                              decoration: BoxDecoration(
-                                color: HColors.primary.withOpacity(0.1),
-                                shape: BoxShape.circle,
-                              ),
-                              child: Icon(
-                                Icons.my_location,
-                                size: 20,
-                                color: HColors.primary,
-                              ),
-                            ),
-                            title: Text(
-                              'Use Current Location',
-                              style: TextStyle(fontWeight: FontWeight.w500),
-                            ),
-                            subtitle: Text('Detect automatically'),
-                            onTap: () {
-                              Navigator.pop(context);
-                              _fetchCurrentLocation();
-                            },
-                          ),
-
-                        // Search Results
-                        ..._searchResults.map((result) {
-                          bool isCustomSearch = result.startsWith('Search for');
-                          bool isPlace = result.contains(', ');
-
-                          String displayText = result;
-                          String subtitle = '';
-
-                          if (isPlace) {
-                            // Format: "Place, City"
-                            List<String> parts = result.split(', ');
-                            displayText = parts[0];
-                            subtitle = parts[1];
-                          } else if (_cityCoordinates.containsKey(result)) {
-                            subtitle = 'City';
-                          }
-
-                          return ListTile(
-                            leading: Container(
-                              width: 40,
-                              height: 40,
-                              decoration: BoxDecoration(
-                                color: (isCustomSearch
-                                        ? Colors.blue
-                                        : (isFrom
-                                            ? HColors.primary
-                                            : Colors.red))
-                                    .withOpacity(0.1),
-                                shape: BoxShape.circle,
-                              ),
-                              child: Icon(
-                                isCustomSearch
-                                    ? Icons.search
-                                    : Icons.location_on,
-                                size: 20,
-                                color:
-                                    isCustomSearch
-                                        ? Colors.blue
-                                        : (isFrom
-                                            ? HColors.primary
-                                            : Colors.red),
-                              ),
-                            ),
-                            title: Text(
-                              isCustomSearch
-                                  ? result
-                                      .replaceAll('Search for "', '')
-                                      .replaceAll('"', '')
-                                  : displayText,
-                              style: TextStyle(fontWeight: FontWeight.w500),
-                            ),
-                            subtitle: Text(
-                              isCustomSearch
-                                  ? 'Tap to search on map'
-                                  : subtitle.isNotEmpty
-                                  ? subtitle
-                                  : 'Location',
-                            ),
-                            onTap: () {
-                              if (isCustomSearch) {
-                                // Extract the query
-                                final query = result
-                                    .replaceAll('Search for "', '')
-                                    .replaceAll('"', '');
-                                _handleCustomSearch(
-                                  query,
-                                  isFrom: isFrom,
-                                  context: context,
-                                );
-                              } else {
-                                _selectLocation(result, isFrom: isFrom);
-                                Navigator.pop(context);
-                              }
-                            },
-                          );
-                        }).toList(),
-
-                        // Manual Entry Option
-                        ListTile(
-                          leading: Container(
-                            width: 40,
-                            height: 40,
-                            decoration: BoxDecoration(
-                              color: Colors.green.withOpacity(0.1),
-                              shape: BoxShape.circle,
-                            ),
-                            child: Icon(
-                              Icons.edit_location,
-                              size: 20,
-                              color: Colors.green,
-                            ),
-                          ),
-                          title: Text(
-                            'Enter Manually',
-                            style: TextStyle(fontWeight: FontWeight.w500),
-                          ),
-                          subtitle: Text('Type your complete address'),
-                          onTap: () {
-                            Navigator.pop(context);
-                            _showManualEntryDialog(context, isFrom: isFrom);
-                          },
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            );
+        return OSMLocationSearch(
+          title: isFrom ? 'Search Pickup Location' : 'Search Destination',
+          hint: isFrom ? 'Enter pickup location...' : 'Enter destination...',
+          showCurrentLocation: isFrom,
+          onLocationSelected: (address, lat, lng) {
+            if (isFrom) {
+              _fromController.text = address;
+              widget.onFromChanged(address, lat, lng);
+            } else {
+              _toController.text = address;
+              widget.onToChanged(address, lat, lng);
+            }
           },
         );
       },
-    ).then((_) {
-      setState(() {
-        if (isFrom) {
-          _showFromSearch = false;
-        } else {
-          _showToSearch = false;
-        }
-      });
-    });
+    );
   }
 
   // REALTIME GEOCODING FOR ANY LOCATION IN PAKISTAN
@@ -671,7 +445,7 @@ class _SimpleFromToSectionState extends State<SimpleFromToSection> {
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(screenWidth * 0.03),
                     ),
-                    focusedBorder: OutlineInputBorder(
+                    focusedBorder: const OutlineInputBorder(
                       borderSide: BorderSide(color: HColors.primary, width: 2),
                     ),
                   ),
@@ -710,7 +484,7 @@ class _SimpleFromToSectionState extends State<SimpleFromToSection> {
                       style: ElevatedButton.styleFrom(
                         backgroundColor: HColors.primary,
                       ),
-                      child: Text('Save'),
+                      child: const Text('Save'),
                     ),
                   ],
                 ),
@@ -772,7 +546,7 @@ class _SimpleFromToSectionState extends State<SimpleFromToSection> {
                             _isFetchingLocation
                                 ? Row(
                                   children: [
-                                    SizedBox(
+                                    const SizedBox(
                                       width: 16,
                                       height: 16,
                                       child: CircularProgressIndicator(
@@ -780,7 +554,7 @@ class _SimpleFromToSectionState extends State<SimpleFromToSection> {
                                         color: HColors.primary,
                                       ),
                                     ),
-                                    SizedBox(width: 8),
+                                    const SizedBox(width: 8),
                                     Text(
                                       'Getting location...',
                                       style: TextStyle(

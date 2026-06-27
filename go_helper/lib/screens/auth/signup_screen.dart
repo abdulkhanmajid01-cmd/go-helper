@@ -261,7 +261,7 @@ class _SignupScreenState extends State<SignupScreen> {
                             ? SizedBox(
                               width: screenWidth * 0.06,
                               height: screenWidth * 0.06,
-                              child: CircularProgressIndicator(
+                              child: const CircularProgressIndicator(
                                 strokeWidth: 3,
                                 color: Colors.white,
                               ),
@@ -370,7 +370,7 @@ class _SignupScreenState extends State<SignupScreen> {
                     ),
                   ],
                 ),
-                SizedBox(height: 10),
+                const SizedBox(height: 10),
                 TextButton(
                   onPressed: () {
                     Navigator.pushNamed(context, '/driver-signup');
@@ -425,7 +425,7 @@ class _SignupScreenState extends State<SignupScreen> {
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(borderRadius),
-            borderSide: BorderSide(color: HColors.primary, width: 2.0),
+            borderSide: const BorderSide(color: HColors.primary, width: 2.0),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(borderRadius),
@@ -483,7 +483,7 @@ class _SignupScreenState extends State<SignupScreen> {
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(borderRadius),
-            borderSide: BorderSide(color: HColors.primary, width: 2.0),
+            borderSide: const BorderSide(color: HColors.primary, width: 2.0),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(borderRadius),

@@ -81,6 +81,7 @@ class CustomBottomNavBar extends StatelessWidget {
               index: 4,
               isSelected: currentIndex == 4,
             ),
+            
           ],
         ),
       ),
@@ -133,7 +134,7 @@ class CustomBottomNavBar extends StatelessWidget {
                 margin: EdgeInsets.only(top: screenWidth * 0.004),
                 width: screenWidth * 0.012,
                 height: screenWidth * 0.012,
-                decoration: BoxDecoration(
+                decoration: const BoxDecoration(
                   color: HColors.primary,
                   shape: BoxShape.circle,
                 ),

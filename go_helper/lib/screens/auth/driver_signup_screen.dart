@@ -259,7 +259,7 @@ class _DriverSignupScreenState extends State<DriverSignupScreen> {
       ),
       child: DropdownButtonHideUnderline(
         child: DropdownButtonFormField<String>(
-          value: _selectedServiceType,
+          initialValue: _selectedServiceType,
           items: _serviceTypes.map((type) => DropdownMenuItem(
             value: type,
             child: Text(type.toUpperCase()),

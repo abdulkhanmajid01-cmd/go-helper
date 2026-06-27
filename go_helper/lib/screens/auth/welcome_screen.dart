@@ -63,7 +63,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
             SizedBox(height: screenHeight * 0.1),
 
             // ========== LOADING INDICATOR ==========
-            CircularProgressIndicator(
+            const CircularProgressIndicator(
               valueColor: AlwaysStoppedAnimation<Color>(HColors.primary),
               strokeWidth: 3,
             ),

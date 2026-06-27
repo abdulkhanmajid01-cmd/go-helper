@@ -64,16 +64,16 @@ class _DriverRideScreenState extends State<DriverRideScreen> {
           desiredAccuracy: LocationAccuracy.medium,
           timeLimit: const Duration(seconds: 5));
           
-      if (mounted && pos != null) {
+      if (mounted) {
         setState(() {
-          _driverCoords = LatLng(pos!.latitude, pos!.longitude);
+          _driverCoords = LatLng(pos!.latitude, pos.longitude);
         });
         
         // Push coordinate to Firestore for customer map
         await FirebaseFirestore.instance.collection('rides').doc(widget.rideId).update({
           'driverCoordinates': {
-            'lat': pos!.latitude,
-            'lng': pos!.longitude,
+            'lat': pos.latitude,
+            'lng': pos.longitude,
           }
         }).catchError((e) => print("Coordinates update error: $e"));
       }

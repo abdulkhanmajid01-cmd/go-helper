@@ -38,14 +38,14 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     // Initialize with default Karachi coordinates
-    _fromLocation = LatLng(24.8607, 67.0011);
+    _fromLocation = const LatLng(24.8607, 67.0011);
   }
 
   @override
   Widget build(BuildContext context) {
     final screenWidth = MediaQuery.of(context).size.width;
     return Scaffold(
-      drawer: AppDrawer(),
+      drawer: const AppDrawer(),
       body: _buildBody(),
 
       // 4. Bottom Navigation

@@ -242,7 +242,7 @@ class _RideStartedScreenState extends State<RideStartedScreen> {
               color: Colors.black.withOpacity(0.2),
               blurRadius: 15,
               spreadRadius: 5,
-              offset: Offset(0, -5),
+              offset: const Offset(0, -5),
             ),
           ],
         ),
@@ -337,14 +337,14 @@ class _RideStartedScreenState extends State<RideStartedScreen> {
       context: context,
       builder:
           (context) => AlertDialog(
-            title: Text('Add More Stops'),
-            content: Text(
+            title: const Text('Add More Stops'),
+            content: const Text(
               'This feature allows adding multiple stops to your trip.',
             ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context),
-                child: Text('OK', style: TextStyle(color: HColors.primary)),
+                child: const Text('OK', style: TextStyle(color: HColors.primary)),
               ),
             ],
           ),
@@ -359,14 +359,14 @@ class _RideStartedScreenState extends State<RideStartedScreen> {
           (context) => AlertDialog(
             title: Text(
               'Contact ${widget.driver.name}',
-              style: TextStyle(color: HColors.primary),
+              style: const TextStyle(color: HColors.primary),
             ),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 ListTile(
-                  leading: Icon(Icons.phone, color: HColors.primary),
-                  title: Text(
+                  leading: const Icon(Icons.phone, color: HColors.primary),
+                  title: const Text(
                     'Call Driver',
                     style: TextStyle(color: HColors.primary),
                   ),
@@ -379,8 +379,8 @@ class _RideStartedScreenState extends State<RideStartedScreen> {
                   },
                 ),
                 ListTile(
-                  leading: Icon(Icons.message, color: HColors.primary),
-                  title: Text(
+                  leading: const Icon(Icons.message, color: HColors.primary),
+                  title: const Text(
                     'Send SMS',
                     style: TextStyle(color: HColors.primary),
                   ),
@@ -394,7 +394,7 @@ class _RideStartedScreenState extends State<RideStartedScreen> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context),
-                child: Text('Cancel', style: TextStyle(color: HColors.primary)),
+                child: const Text('Cancel', style: TextStyle(color: HColors.primary)),
               ),
             ],
           ),
@@ -406,17 +406,17 @@ class _RideStartedScreenState extends State<RideStartedScreen> {
       context: context,
       builder:
           (context) => AlertDialog(
-            title: Text(
+            title: const Text(
               'Cancel Ride?',
               style: TextStyle(color: HColors.primary),
             ),
-            content: Text(
+            content: const Text(
               'Are you sure you want to cancel this ongoing ride? A cancellation fee may apply.',
             ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context),
-                child: Text('No', style: TextStyle(color: HColors.primary)),
+                child: const Text('No', style: TextStyle(color: HColors.primary)),
               ),
               TextButton(
                 onPressed: () {
@@ -431,7 +431,7 @@ class _RideStartedScreenState extends State<RideStartedScreen> {
                     ),
                   );
                 },
-                child: Text('Yes, Cancel', style: TextStyle(color: Colors.red)),
+                child: const Text('Yes, Cancel', style: TextStyle(color: Colors.red)),
               ),
             ],
           ),
@@ -462,12 +462,12 @@ class _RideStartedScreenState extends State<RideStartedScreen> {
       context: context,
       builder:
           (context) => AlertDialog(
-            title: Text('Full Map', style: TextStyle(color: HColors.primary)),
-            content: Text('Full map screen will open here.'),
+            title: const Text('Full Map', style: TextStyle(color: HColors.primary)),
+            content: const Text('Full map screen will open here.'),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context),
-                child: Text('OK', style: TextStyle(color: HColors.primary)),
+                child: const Text('OK', style: TextStyle(color: HColors.primary)),
               ),
             ],
           ),

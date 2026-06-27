@@ -4,7 +4,6 @@ import 'package:go_helper/utils/constants/colors.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:permission_handler/permission_handler.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 
@@ -40,7 +39,7 @@ class _MapWidgetState extends State<MapWidget> {
   late MapController _mapController;
   List<Marker> _markers = [];
   List<Polyline> _polylines = [];
-  LatLng _userLocation = LatLng(24.8607, 67.0011); // Default Karachi
+  LatLng _userLocation = const LatLng(24.8607, 67.0011); // Default Karachi
   double _zoomLevel = 15.0;
   bool _isLoading = true;
   Position? _currentPosition;
@@ -84,7 +83,7 @@ class _MapWidgetState extends State<MapWidget> {
     } catch (e) {
       print("Safe map move error: $e");
       // Retry once after a delay
-      Future.delayed(Duration(milliseconds: 200), () {
+      Future.delayed(const Duration(milliseconds: 200), () {
         if (mounted) {
           try {
             _mapController.move(point, zoom);
@@ -132,7 +131,7 @@ class _MapWidgetState extends State<MapWidget> {
       // Get current position
       Position position = await Geolocator.getCurrentPosition(
         desiredAccuracy: LocationAccuracy.high,
-      ).timeout(Duration(seconds: 10));
+      ).timeout(const Duration(seconds: 10));
 
       setState(() {
         _currentPosition = position;
@@ -141,7 +140,7 @@ class _MapWidgetState extends State<MapWidget> {
       });
 
       // Move map after short delay
-      Future.delayed(Duration(milliseconds: 500), () {
+      Future.delayed(const Duration(milliseconds: 500), () {
         if (mounted) {
           _safeMapMove(_userLocation, _zoomLevel);
           _isMapReady = true;
@@ -402,7 +401,7 @@ class _MapWidgetState extends State<MapWidget> {
       double newZoom = latDiff > 0.02 || lngDiff > 0.02 ? 13.0 : 15.0;
 
       // Add delay for safety
-      Future.delayed(Duration(milliseconds: 500), () {
+      Future.delayed(const Duration(milliseconds: 500), () {
         if (mounted) {
           _safeMapMove(center, newZoom);
         }
@@ -424,9 +423,9 @@ class _MapWidgetState extends State<MapWidget> {
           isFrom
               ? 'Tap on map to select pickup location'
               : 'Tap on map to select destination',
-          style: TextStyle(fontWeight: FontWeight.w500),
+          style: const TextStyle(fontWeight: FontWeight.w500),
         ),
-        duration: Duration(seconds: 3),
+        duration: const Duration(seconds: 3),
         backgroundColor: HColors.primary,
       ),
     );
@@ -461,7 +460,7 @@ class _MapWidgetState extends State<MapWidget> {
                 Navigator.pop(context);
                 _cancelSelection();
               },
-              child: Text('Cancel'),
+              child: const Text('Cancel'),
             ),
             ElevatedButton(
               onPressed: () {
@@ -469,7 +468,7 @@ class _MapWidgetState extends State<MapWidget> {
                 _confirmSelection(point);
               },
               style: ElevatedButton.styleFrom(backgroundColor: HColors.primary),
-              child: Text('Confirm'),
+              child: const Text('Confirm'),
             ),
           ],
         );
@@ -517,7 +516,7 @@ class _MapWidgetState extends State<MapWidget> {
     });
 
     // Add safety check
-    Future.delayed(Duration(milliseconds: 100), () {
+    Future.delayed(const Duration(milliseconds: 100), () {
       if (mounted) {
         try {
           // Get current center from map controller
@@ -537,7 +536,7 @@ class _MapWidgetState extends State<MapWidget> {
     });
 
     // Add safety check
-    Future.delayed(Duration(milliseconds: 100), () {
+    Future.delayed(const Duration(milliseconds: 100), () {
       if (mounted) {
         try {
           // Get current center from map controller
@@ -561,7 +560,7 @@ class _MapWidgetState extends State<MapWidget> {
         });
 
         // Add delay for safety
-        Future.delayed(Duration(milliseconds: 300), () {
+        Future.delayed(const Duration(milliseconds: 300), () {
           if (mounted) {
             _safeMapMove(_userLocation, _zoomLevel);
           }
@@ -596,7 +595,7 @@ class _MapWidgetState extends State<MapWidget> {
 
   void _showDrawerOpenError() {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
+      const SnackBar(
         content: Text(
           'Cannot open menu. Please ensure the screen has a drawer.',
         ),
@@ -611,12 +610,12 @@ class _MapWidgetState extends State<MapWidget> {
       context: context,
       builder: (context) {
         return Container(
-          padding: EdgeInsets.all(20),
+          padding: const EdgeInsets.all(20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                padding: EdgeInsets.all(12),
+                padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   color: HColors.primary.withOpacity(0.1),
                   shape: BoxShape.circle,
@@ -628,12 +627,12 @@ class _MapWidgetState extends State<MapWidget> {
                   color: HColors.primary,
                 ),
               ),
-              SizedBox(height: 16),
-              Text(
+              const SizedBox(height: 16),
+              const Text(
                 'Your Location',
                 style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
               ),
-              SizedBox(height: 8),
+              const SizedBox(height: 8),
               if (_currentPosition != null)
                 Column(
                   children: [
@@ -645,14 +644,14 @@ class _MapWidgetState extends State<MapWidget> {
                       'Longitude: ${_currentPosition!.longitude.toStringAsFixed(6)}',
                       style: TextStyle(color: Colors.grey.shade600),
                     ),
-                    SizedBox(height: 8),
+                    const SizedBox(height: 8),
                     Text(
                       'Accuracy: ${_currentPosition!.accuracy.toStringAsFixed(1)} meters',
                       style: TextStyle(color: Colors.grey.shade600),
                     ),
                   ],
                 ),
-              SizedBox(height: 16),
+              const SizedBox(height: 16),
               ElevatedButton(
                 onPressed: () {
                   Navigator.pop(context);
@@ -660,9 +659,9 @@ class _MapWidgetState extends State<MapWidget> {
                 },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: HColors.primary,
-                  minimumSize: Size(double.infinity, 50),
+                  minimumSize: const Size(double.infinity, 50),
                 ),
-                child: Text(
+                child: const Text(
                   'Center to My Location',
                   style: TextStyle(color: Colors.white),
                 ),
@@ -681,28 +680,28 @@ class _MapWidgetState extends State<MapWidget> {
       context: context,
       builder: (context) {
         return Container(
-          padding: EdgeInsets.all(20),
+          padding: const EdgeInsets.all(20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                padding: EdgeInsets.all(12),
+                padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   color: HColors.primary.withOpacity(0.1),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(
+                child: const Icon(
                   Icons.my_location,
                   size: 40,
                   color: HColors.primary,
                 ),
               ),
-              SizedBox(height: 16),
-              Text(
+              const SizedBox(height: 16),
+              const Text(
                 'Pickup Location',
                 style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
               ),
-              SizedBox(height: 8),
+              const SizedBox(height: 8),
               Text(
                 'Lat: ${widget.fromLocation!.latitude.toStringAsFixed(6)}',
                 style: TextStyle(color: Colors.grey.shade600),
@@ -711,7 +710,7 @@ class _MapWidgetState extends State<MapWidget> {
                 'Lng: ${widget.fromLocation!.longitude.toStringAsFixed(6)}',
                 style: TextStyle(color: Colors.grey.shade600),
               ),
-              SizedBox(height: 16),
+              const SizedBox(height: 16),
               Row(
                 children: [
                   Expanded(
@@ -723,10 +722,10 @@ class _MapWidgetState extends State<MapWidget> {
                       style: ElevatedButton.styleFrom(
                         backgroundColor: HColors.primary,
                       ),
-                      child: Text('Change Location'),
+                      child: const Text('Change Location'),
                     ),
                   ),
-                  SizedBox(width: 10),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: ElevatedButton(
                       onPressed: () {
@@ -744,7 +743,7 @@ class _MapWidgetState extends State<MapWidget> {
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.grey,
                       ),
-                      child: Text('Use My Location'),
+                      child: const Text('Use My Location'),
                     ),
                   ),
                 ],
@@ -763,24 +762,24 @@ class _MapWidgetState extends State<MapWidget> {
       context: context,
       builder: (context) {
         return Container(
-          padding: EdgeInsets.all(20),
+          padding: const EdgeInsets.all(20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                padding: EdgeInsets.all(12),
+                padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   color: Colors.red.withOpacity(0.1),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(Icons.location_on, size: 40, color: Colors.red),
+                child: const Icon(Icons.location_on, size: 40, color: Colors.red),
               ),
-              SizedBox(height: 16),
-              Text(
+              const SizedBox(height: 16),
+              const Text(
                 'Destination',
                 style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
               ),
-              SizedBox(height: 8),
+              const SizedBox(height: 8),
               Text(
                 'Lat: ${widget.toLocation!.latitude.toStringAsFixed(6)}',
                 style: TextStyle(color: Colors.grey.shade600),
@@ -789,7 +788,7 @@ class _MapWidgetState extends State<MapWidget> {
                 'Lng: ${widget.toLocation!.longitude.toStringAsFixed(6)}',
                 style: TextStyle(color: Colors.grey.shade600),
               ),
-              SizedBox(height: 16),
+              const SizedBox(height: 16),
               Row(
                 children: [
                   Expanded(
@@ -801,7 +800,7 @@ class _MapWidgetState extends State<MapWidget> {
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.red,
                       ),
-                      child: Text('Change'),
+                      child: const Text('Change'),
                     ),
                   ),
                 ],
@@ -818,12 +817,12 @@ class _MapWidgetState extends State<MapWidget> {
       context: context,
       builder: (context) {
         return Container(
-          padding: EdgeInsets.all(20),
+          padding: const EdgeInsets.all(20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                padding: EdgeInsets.all(12),
+                padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   color: (type == 'car' ? Colors.blue : Colors.green)
                       .withOpacity(0.1),
@@ -836,30 +835,30 @@ class _MapWidgetState extends State<MapWidget> {
                   color: type == 'car' ? Colors.blue : Colors.green,
                 ),
               ),
-              SizedBox(height: 16),
+              const SizedBox(height: 16),
               Text(
                 name,
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
               ),
-              SizedBox(height: 8),
+              const SizedBox(height: 8),
               Text(
                 'Distance: $distance',
                 style: TextStyle(fontSize: 16, color: Colors.grey.shade600),
               ),
-              SizedBox(height: 16),
+              const SizedBox(height: 16),
               Row(
                 children: [
                   Expanded(
                     child: OutlinedButton(
                       onPressed: () => Navigator.pop(context),
                       style: OutlinedButton.styleFrom(
-                        side: BorderSide(color: Colors.grey),
-                        minimumSize: Size(0, 50),
+                        side: const BorderSide(color: Colors.grey),
+                        minimumSize: const Size(0, 50),
                       ),
-                      child: Text('Cancel'),
+                      child: const Text('Cancel'),
                     ),
                   ),
-                  SizedBox(width: 10),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: ElevatedButton(
                       onPressed: () {
@@ -867,9 +866,9 @@ class _MapWidgetState extends State<MapWidget> {
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: HColors.primary,
-                        minimumSize: Size(0, 50),
+                        minimumSize: const Size(0, 50),
                       ),
-                      child: Text(
+                      child: const Text(
                         'Book Now',
                         style: TextStyle(color: Colors.white),
                       ),
@@ -912,8 +911,8 @@ class _MapWidgetState extends State<MapWidget> {
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            CircularProgressIndicator(color: HColors.primary),
-                            SizedBox(height: 16),
+                            const CircularProgressIndicator(color: HColors.primary),
+                            const SizedBox(height: 16),
                             Text(
                               'Getting your location...',
                               style: TextStyle(color: Colors.grey.shade600),
@@ -1020,7 +1019,7 @@ class _MapWidgetState extends State<MapWidget> {
               right: 0,
               child: Center(
                 child: Container(
-                  padding: EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                   decoration: BoxDecoration(
                     color: (_selectingFrom ? HColors.primary : Colors.red)
                         .withOpacity(0.9),
@@ -1035,21 +1034,21 @@ class _MapWidgetState extends State<MapWidget> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.touch_app, color: Colors.white, size: 18),
-                      SizedBox(width: 8),
+                      const Icon(Icons.touch_app, color: Colors.white, size: 18),
+                      const SizedBox(width: 8),
                       Text(
                         _selectingFrom
                             ? 'Tap on map to select pickup'
                             : 'Tap on map to select destination',
-                        style: TextStyle(
+                        style: const TextStyle(
                           color: Colors.white,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
-                      SizedBox(width: 12),
+                      const SizedBox(width: 12),
                       GestureDetector(
                         onTap: _cancelSelection,
-                        child: Icon(Icons.close, color: Colors.white, size: 18),
+                        child: const Icon(Icons.close, color: Colors.white, size: 18),
                       ),
                     ],
                   ),
@@ -1069,7 +1068,7 @@ class _MapWidgetState extends State<MapWidget> {
                     child: Container(
                       width: screenWidth * 0.1,
                       height: screenWidth * 0.1,
-                      margin: EdgeInsets.only(bottom: 8),
+                      margin: const EdgeInsets.only(bottom: 8),
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(screenWidth * 0.02),
@@ -1077,7 +1076,7 @@ class _MapWidgetState extends State<MapWidget> {
                           BoxShadow(
                             color: Colors.black.withOpacity(0.15),
                             blurRadius: 6,
-                            offset: Offset(0, 3),
+                            offset: const Offset(0, 3),
                           ),
                         ],
                       ),
@@ -1095,7 +1094,7 @@ class _MapWidgetState extends State<MapWidget> {
                     child: Container(
                       width: screenWidth * 0.1,
                       height: screenWidth * 0.1,
-                      margin: EdgeInsets.only(bottom: 8),
+                      margin: const EdgeInsets.only(bottom: 8),
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(screenWidth * 0.02),
@@ -1103,7 +1102,7 @@ class _MapWidgetState extends State<MapWidget> {
                           BoxShadow(
                             color: Colors.black.withOpacity(0.15),
                             blurRadius: 6,
-                            offset: Offset(0, 3),
+                            offset: const Offset(0, 3),
                           ),
                         ],
                       ),
@@ -1161,7 +1160,7 @@ class _MapWidgetState extends State<MapWidget> {
               top: widget.height * 0.05,
               left: screenWidth * 0.25,
               child: Container(
-                padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 decoration: BoxDecoration(
                   color: Colors.red,
                   borderRadius: BorderRadius.circular(20),
@@ -1169,7 +1168,7 @@ class _MapWidgetState extends State<MapWidget> {
                     BoxShadow(
                       color: Colors.black.withOpacity(0.15),
                       blurRadius: 6,
-                      offset: Offset(0, 2),
+                      offset: const Offset(0, 2),
                     ),
                   ],
                 ),
@@ -1178,13 +1177,13 @@ class _MapWidgetState extends State<MapWidget> {
                     Container(
                       width: 8,
                       height: 8,
-                      margin: EdgeInsets.only(right: 6),
-                      decoration: BoxDecoration(
+                      margin: const EdgeInsets.only(right: 6),
+                      decoration: const BoxDecoration(
                         color: Colors.white,
                         shape: BoxShape.circle,
                       ),
                     ),
-                    Text(
+                    const Text(
                       'LIVE',
                       style: TextStyle(
                         color: Colors.white,
@@ -1208,7 +1207,7 @@ class _MapWidgetState extends State<MapWidget> {
               right: 0,
               child: Center(
                 child: Container(
-                  padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   decoration: BoxDecoration(
                     color: Colors.orange.withOpacity(0.9),
                     borderRadius: BorderRadius.circular(20),
@@ -1222,11 +1221,11 @@ class _MapWidgetState extends State<MapWidget> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.gps_not_fixed, color: Colors.white, size: 16),
-                      SizedBox(width: 8),
+                      const Icon(Icons.gps_not_fixed, color: Colors.white, size: 16),
+                      const SizedBox(width: 8),
                       Text(
                         'GPS Accuracy: ${_currentPosition!.accuracy.toStringAsFixed(0)}m',
-                        style: TextStyle(color: Colors.white, fontSize: 12),
+                        style: const TextStyle(color: Colors.white, fontSize: 12),
                       ),
                     ],
                   ),
@@ -1262,7 +1261,7 @@ class _MapWidgetState extends State<MapWidget> {
                 BoxShadow(
                   color: Colors.black.withOpacity(0.3),
                   blurRadius: 8,
-                  offset: Offset(0, 4),
+                  offset: const Offset(0, 4),
                 ),
               ],
             ),
@@ -1272,9 +1271,9 @@ class _MapWidgetState extends State<MapWidget> {
               color: color,
             ),
           ),
-          SizedBox(height: 4),
+          const SizedBox(height: 4),
           Container(
-            padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(8),
@@ -1282,13 +1281,13 @@ class _MapWidgetState extends State<MapWidget> {
                 BoxShadow(
                   color: Colors.black.withOpacity(0.1),
                   blurRadius: 4,
-                  offset: Offset(0, 2),
+                  offset: const Offset(0, 2),
                 ),
               ],
             ),
             child: Text(
               label,
-              style: TextStyle(
+              style: const TextStyle(
                 fontSize: 10,
                 fontWeight: FontWeight.w600,
                 color: Colors.black,
@@ -1320,7 +1319,7 @@ class _MapWidgetState extends State<MapWidget> {
                 BoxShadow(
                   color: Colors.black.withOpacity(0.3),
                   blurRadius: 8,
-                  offset: Offset(0, 4),
+                  offset: const Offset(0, 4),
                 ),
               ],
             ),
@@ -1330,9 +1329,9 @@ class _MapWidgetState extends State<MapWidget> {
               color: HColors.primary,
             ),
           ),
-          SizedBox(height: 4),
+          const SizedBox(height: 4),
           Container(
-            padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(8),
@@ -1340,11 +1339,11 @@ class _MapWidgetState extends State<MapWidget> {
                 BoxShadow(
                   color: Colors.black.withOpacity(0.1),
                   blurRadius: 4,
-                  offset: Offset(0, 2),
+                  offset: const Offset(0, 2),
                 ),
               ],
             ),
-            child: Text(
+            child: const Text(
               'You',
               style: TextStyle(
                 fontSize: 10,
@@ -1377,7 +1376,7 @@ class _MapWidgetState extends State<MapWidget> {
                 BoxShadow(
                   color: Colors.black.withOpacity(0.3),
                   blurRadius: 8,
-                  offset: Offset(0, 4),
+                  offset: const Offset(0, 4),
                 ),
               ],
             ),
@@ -1387,9 +1386,9 @@ class _MapWidgetState extends State<MapWidget> {
               size: screenWidth * 0.05,
             ),
           ),
-          SizedBox(height: 4),
+          const SizedBox(height: 4),
           Container(
-            padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(8),
@@ -1397,11 +1396,11 @@ class _MapWidgetState extends State<MapWidget> {
                 BoxShadow(
                   color: Colors.black.withOpacity(0.1),
                   blurRadius: 4,
-                  offset: Offset(0, 2),
+                  offset: const Offset(0, 2),
                 ),
               ],
             ),
-            child: Text(
+            child: const Text(
               'Pickup',
               style: TextStyle(
                 fontSize: 10,
@@ -1434,7 +1433,7 @@ class _MapWidgetState extends State<MapWidget> {
                 BoxShadow(
                   color: Colors.black.withOpacity(0.3),
                   blurRadius: 8,
-                  offset: Offset(0, 4),
+                  offset: const Offset(0, 4),
                 ),
               ],
             ),
@@ -1444,9 +1443,9 @@ class _MapWidgetState extends State<MapWidget> {
               size: screenWidth * 0.05,
             ),
           ),
-          SizedBox(height: 4),
+          const SizedBox(height: 4),
           Container(
-            padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(8),
@@ -1454,11 +1453,11 @@ class _MapWidgetState extends State<MapWidget> {
                 BoxShadow(
                   color: Colors.black.withOpacity(0.1),
                   blurRadius: 4,
-                  offset: Offset(0, 2),
+                  offset: const Offset(0, 2),
                 ),
               ],
             ),
-            child: Text(
+            child: const Text(
               'Destination',
               style: TextStyle(
                 fontSize: 10,
@@ -1491,7 +1490,7 @@ class _MapWidgetState extends State<MapWidget> {
               BoxShadow(
                 color: Colors.black.withOpacity(0.4),
                 blurRadius: 12,
-                offset: Offset(0, 6),
+                offset: const Offset(0, 6),
               ),
             ],
           ),
@@ -1501,9 +1500,9 @@ class _MapWidgetState extends State<MapWidget> {
             size: screenWidth * 0.06,
           ),
         ),
-        SizedBox(height: 6),
+        const SizedBox(height: 6),
         Container(
-          padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           decoration: BoxDecoration(
             color: color,
             borderRadius: BorderRadius.circular(12),
@@ -1511,13 +1510,13 @@ class _MapWidgetState extends State<MapWidget> {
               BoxShadow(
                 color: Colors.black.withOpacity(0.2),
                 blurRadius: 6,
-                offset: Offset(0, 2),
+                offset: const Offset(0, 2),
               ),
             ],
           ),
           child: Text(
             isFrom ? 'SELECT PICKUP' : 'SELECT DESTINATION',
-            style: TextStyle(
+            style: const TextStyle(
               fontSize: 10,
               fontWeight: FontWeight.bold,
               color: Colors.white,

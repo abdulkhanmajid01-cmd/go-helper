@@ -25,7 +25,7 @@ class DriverPendingScreen extends StatelessWidget {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
+                  const Text(
                     'GoHelper',
                     style: TextStyle(
                       fontSize: 22,
@@ -193,7 +193,7 @@ class DriverPendingScreen extends StatelessWidget {
                   label: const Text('Contact Support'),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: HColors.primary,
-                    side: BorderSide(color: HColors.primary),
+                    side: const BorderSide(color: HColors.primary),
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),

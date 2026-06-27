@@ -145,7 +145,7 @@ class _CreateNewPasswordScreenState extends State<CreateNewPasswordScreen> {
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(borderRadius),
-                      borderSide: BorderSide(
+                      borderSide: const BorderSide(
                         color: HColors.primary,
                         width: 2.0,
                       ),
@@ -211,7 +211,7 @@ class _CreateNewPasswordScreenState extends State<CreateNewPasswordScreen> {
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(borderRadius),
-                      borderSide: BorderSide(
+                      borderSide: const BorderSide(
                         color: HColors.primary,
                         width: 2.0,
                       ),

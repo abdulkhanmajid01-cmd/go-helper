@@ -113,9 +113,9 @@ class _FindRideScreenState extends State<FindRideScreen> {
       Position? pos = await Geolocator.getLastKnownPosition();
       pos ??= await Geolocator.getCurrentPosition(desiredAccuracy: LocationAccuracy.medium, timeLimit: const Duration(seconds: 4));
       
-      if (pos != null && mounted) {
+      if (mounted) {
         setState(() {
-          _fromLocation = LatLng(pos!.latitude, pos!.longitude);
+          _fromLocation = LatLng(pos!.latitude, pos.longitude);
         });
         _calculateAndSetFare();
         
@@ -161,6 +161,9 @@ class _FindRideScreenState extends State<FindRideScreen> {
       });
 
       print("📡 BROADCAST RIDE CREATED: $_broadcastRideId (visible to ALL ${widget.selectedCategory} drivers)");
+ 
+      // 🟢 SYNC FIX: Also listen for individual driver offers
+      _listenForDriverOffers();
 
       // Listen for when any driver accepts this broadcast ride
       _listenForRideAcceptance(_broadcastRideId!);
@@ -191,8 +194,7 @@ class _FindRideScreenState extends State<FindRideScreen> {
            }
         }
       }
-      if (changed && mounted) {
-        setState(() {}); // Rebuild UI to show new driver offers
+      if (changed && mounted) {        setState(() {}); // Rebuild UI to show new driver offers
       }
     });
   }
@@ -215,11 +217,10 @@ class _FindRideScreenState extends State<FindRideScreen> {
       print("🟢 Driver Listener Update: ${snapshot.docs.length} drivers found online.");
 
       final List<DriverRequest> realDrivers = [];
-      final Distance distanceCalc = const Distance();
+      const Distance distanceCalc = Distance();
 
       for (var doc in snapshot.docs) {
         final data = doc.data();
-        print("   -> Checking Driver: ${data['fullName']} | Type: ${data['userType']} | Online: ${data['isOnline']} | Service: ${data['serviceType']}");
         
         // 1. Get the driver's current position
         if (data['currentLocation'] != null && _fromLocation != null) {
@@ -230,34 +231,37 @@ class _FindRideScreenState extends State<FindRideScreen> {
           // 2. Calculate how far they are from the Customer
           double distMeters = distanceCalc.as(LengthUnit.Meter, _fromLocation!, driverPos);
           double distKm = distMeters / 1000;
-          
-          print("      -> Distance from customer: ${distKm.toStringAsFixed(2)} km");
 
-          // 3. Only show drivers within 20km range (increased for global emulator testing)
+          // 3. Only show drivers within 20km range
           if (distKm >=0.0 && distKm <= 20.0) {
-            print("      -> ACCEPTED: Driver is within range.");
-            realDrivers.add(
-              DriverRequest(
-                id: doc.id,
-                name: data['fullName'] ?? 'Driver',
-                cnic: data['licensePlate'] ?? 'Verified',
-                eta: '${(distKm * 2 + 2).toInt()} mins', // Estimate time based on distance
-                rating: (data['rating'] ?? 5.0).toDouble(),
-                totalRides: data['totalRides'] ?? 0,
-                carModel: data['vehicleModel'] ?? 'Vehicle',
-                licensePlate: data['licensePlate'] ?? '...',
-                distance: '${distKm.toStringAsFixed(1)} km',
-                fare: _driverFares[doc.id] ?? _currentFare, // Use driver's offer mostly or fallback to standard fare
-                imagePath: HImages.driver1, // Placeholder
-                isNew: true,
-              ),
-            );
-            print("      -> ADDED: Driver is within range.");
-          } else {
-             print("      -> REJECTED: Driver too far (${distKm.toStringAsFixed(2)} km). Limit is 20000km.");
+            
+            // 🕒 NEW: Heartbeat Check (Recent update within 5 mins)
+            bool isRecent = false;
+            final lastUpdated = data['lastUpdated'] as Timestamp?;
+            if (lastUpdated != null) {
+              final diff = DateTime.now().difference(lastUpdated.toDate());
+              if (diff.inMinutes <= 5) isRecent = true;
+            }
+
+            if (isRecent) {
+              realDrivers.add(
+                DriverRequest(
+                  id: doc.id,
+                  name: data['fullName'] ?? 'Driver',
+                  cnic: data['licensePlate'] ?? 'Verified',
+                  eta: '${(distKm * 2 + 2).toInt()} mins',
+                  rating: (data['rating'] ?? 5.0).toDouble(),
+                  totalRides: data['totalRides'] ?? 0,
+                  carModel: data['vehicleModel'] ?? 'Vehicle',
+                  licensePlate: data['licensePlate'] ?? '...',
+                  distance: '${distKm.toStringAsFixed(1)} km',
+                  fare: _driverFares[doc.id] ?? _currentFare, 
+                  imagePath: HImages.driver1, 
+                  isNew: true,
+                ),
+              );
+            }
           }
-        } else {
-           print("      -> REJECTED: Missing location data (Driver: ${data['currentLocation']}, User: $_fromLocation)");
         }
       }
 
@@ -270,8 +274,6 @@ class _FindRideScreenState extends State<FindRideScreen> {
         });
 
         // 🟢 AUTO-REQUEST LOGIC: 
-        // For every real driver found, we create a pending request in Firestore 
-        // so they get notified immediately on their dashboard!
         for (var driver in realDrivers) {
           _sendSilentRequestToDriver(driver);
         }
@@ -322,7 +324,7 @@ class _FindRideScreenState extends State<FindRideScreen> {
   void _calculateAndSetFare() {
     // We only calculate if we have both coordinates
     if (_fromLocation != null && _toLocation != null) {
-      final Distance distance = Distance();
+      const Distance distance = Distance();
       
       // 1. Calculate the distance (meters to KM)
       double distanceInKm =
@@ -355,13 +357,13 @@ class _FindRideScreenState extends State<FindRideScreen> {
       SnackBar(
         content: Row(
           children: [
-            Icon(Icons.directions_car, color: Colors.white),
-            SizedBox(width: 10),
+            const Icon(Icons.directions_car, color: Colors.white),
+            const SizedBox(width: 10),
             Text('$driverName is available!'),
           ],
         ),
         backgroundColor: Colors.green,
-        duration: Duration(seconds: 2),
+        duration: const Duration(seconds: 2),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
@@ -421,7 +423,7 @@ class _FindRideScreenState extends State<FindRideScreen> {
                   Positioned.fill(
                     child: Container(
                       color: Colors.black.withOpacity(0.4),
-                      child: Center(
+                      child: const Center(
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
@@ -486,7 +488,7 @@ class _FindRideScreenState extends State<FindRideScreen> {
               _buildNoDriversFound(screenWidth),
 
             // 8. Dotted Divider
-            if (_driverRequests.isNotEmpty) BlueDottedDivider(screenWidth: 0.1),
+            if (_driverRequests.isNotEmpty) const BlueDottedDivider(screenWidth: 0.1),
 
             // 9. Fare Adjustment Section
             FareAdjustmentSection(
@@ -545,8 +547,8 @@ class _FindRideScreenState extends State<FindRideScreen> {
             ),
             child: Row(
               children: [
-                Icon(Icons.notifications_active, size: 14, color: Colors.green),
-                SizedBox(width: 4),
+                const Icon(Icons.notifications_active, size: 14, color: Colors.green),
+                const SizedBox(width: 4),
                 Text(
                   '${_driverRequests.length} Available',
                   style: TextStyle(
@@ -573,7 +575,7 @@ class _FindRideScreenState extends State<FindRideScreen> {
       ),
       child: Column(
         children: [
-          SizedBox(
+          const SizedBox(
             width: 50,
             height: 50,
             child: CircularProgressIndicator(
@@ -669,9 +671,9 @@ class _FindRideScreenState extends State<FindRideScreen> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.arrow_upward, color: Colors.white),
+                  const Icon(Icons.arrow_upward, color: Colors.white),
                   SizedBox(width: screenWidth * 0.03),
-                  Text('Raise Fare'),
+                  const Text('Raise Fare'),
                 ],
               ),
             ),
@@ -686,14 +688,14 @@ class _FindRideScreenState extends State<FindRideScreen> {
               onPressed: _cancelRide,
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.white,
-                side: BorderSide(color: Colors.red, width: 2),
+                side: const BorderSide(color: Colors.red, width: 2),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.close, color: Colors.red),
+                  const Icon(Icons.close, color: Colors.red),
                   SizedBox(width: screenWidth * 0.03),
-                  Text('Cancel Ride', style: TextStyle(color: Colors.red)),
+                  const Text('Cancel Ride', style: TextStyle(color: Colors.red)),
                 ],
               ),
             ),
@@ -734,8 +736,8 @@ class _FindRideScreenState extends State<FindRideScreen> {
       SnackBar(
         content: Row(
           children: [
-            Icon(Icons.payments, color: Colors.white), // Changed from attach_money to avoid $
-            SizedBox(width: 10),
+            const Icon(Icons.payments, color: Colors.white), // Changed from attach_money to avoid $
+            const SizedBox(width: 10),
             Text('Fare raised to Rs $_currentFare'),
           ],
         ),
@@ -749,18 +751,18 @@ class _FindRideScreenState extends State<FindRideScreen> {
       context: context,
       builder:
           (dialogContext) => AlertDialog(
-            title: Row(
+            title: const Row(
               children: [
                 Icon(Icons.warning, color: Colors.red),
                 SizedBox(width: 10),
                 Text('Cancel Ride'),
               ],
             ),
-            content: Text('Are you sure you want to cancel this ride?'),
+            content: const Text('Are you sure you want to cancel this ride?'),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(dialogContext),
-                child: Text('No'),
+                child: const Text('No'),
               ),
               TextButton(
                 onPressed: () {
@@ -771,7 +773,7 @@ class _FindRideScreenState extends State<FindRideScreen> {
                   // FIRE AND FORGET DELETION (Do not await in UI flow)
                   _deleteRideRequests();
                 },
-                child: Text('Yes', style: TextStyle(color: Colors.red)),
+                child: const Text('Yes', style: TextStyle(color: Colors.red)),
               ),
             ],
           ),
@@ -821,9 +823,12 @@ class _FindRideScreenState extends State<FindRideScreen> {
         final status = data['status'];
         
         if (status == 'accepted') {
-          print("Ride ACCEPTED by ${data['driverName']}");
+          print("🟢 Ride $rideId FINALIZED and ACCEPTED!");
+
+          // Clean up individual requests for this ride
+          _deleteRideRequests();
         
-          // Construct the DriverRequest object from the driver who accepted
+          // Construct the DriverRequest object
           final acceptedDriver = DriverRequest(
             id: data['driverId'],
             name: data['driverName'],
@@ -839,20 +844,22 @@ class _FindRideScreenState extends State<FindRideScreen> {
             isNew: false,
           );
 
-          Navigator.pushReplacement(
-            context,
-            MaterialPageRoute(
-              builder: (context) => RideStartedScreen(
-                driver: acceptedDriver,
-                fromLocation: widget.fromLocation,
-                toLocation: widget.toLocation,
-                fromCoordinates: _fromLocation ?? widget.fromCoordinates,
-                toCoordinates: _toLocation ?? widget.toCoordinates,
-                rideId: rideId,
-                fare: data['fare'],
+          if (mounted) {
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(
+                builder: (context) => RideStartedScreen(
+                  driver: acceptedDriver,
+                  fromLocation: widget.fromLocation,
+                  toLocation: widget.toLocation,
+                  fromCoordinates: _fromLocation ?? widget.fromCoordinates,
+                  toCoordinates: _toLocation ?? widget.toCoordinates,
+                  rideId: rideId,
+                  fare: data['fare'],
+                ),
               ),
-            ),
-          );
+            );
+          }
         }
       }
     });
@@ -862,8 +869,20 @@ class _FindRideScreenState extends State<FindRideScreen> {
     setState(() {
       _driverRequests.removeWhere((driver) => driver.id == driverId);
     });
+
+    // 🔄 RE-NEGOTIATION SYNC: Instead of deleting, mark as 'rejected'
+    // so the driver can see the original request again and try a different price.
+    final currentUser = FirebaseAuth.instance.currentUser;
+    if (currentUser != null) {
+      String rideId = 'RIDE_${currentUser.uid}_$driverId';
+      FirebaseFirestore.instance.collection('rides').doc(rideId).update({
+        'status': 'rejected',
+        'rejectedAt': FieldValue.serverTimestamp(),
+      }).catchError((e) => print("Error rejecting driver: $e"));
+    }
+
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
+      const SnackBar(
         content: Row(
           children: [
             Icon(Icons.thumb_down, color: Colors.white),
@@ -877,74 +896,53 @@ class _FindRideScreenState extends State<FindRideScreen> {
   }
 
   void _acceptDriverRequest(DriverRequest driver) {
+    final currentUser = FirebaseAuth.instance.currentUser;
+    if (currentUser == null) return;
+
     showDialog(
       context: context,
       builder:
           (context) => AlertDialog(
-            title: Row(
+            title: const Row(
               children: [
                 Icon(Icons.thumb_up, color: Colors.green),
                 SizedBox(width: 10),
-                Text('Send Request to ${driver.name}'),
+                Text('Accept Offer?'),
               ],
             ),
             content: Text(
-              'A request will be sent to ${driver.name}. Please wait for them to accept.',
+              'Accept ${driver.name}\'s offer for Rs ${driver.fare}?',
             ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context),
-                child: Text('Cancel'),
+                child: const Text('Cancel'),
               ),
               TextButton(
                 onPressed: () async {
-                  // Generate Ride ID
-                  String rideId = 'RIDE_${DateTime.now().millisecondsSinceEpoch}';
-
-                  // Store in Firestore as PENDING
                   try {
-                    final currentUser = FirebaseAuth.instance.currentUser;
-                    if (currentUser == null) return;
-
-                    // Fetch customer's real name
-                    final userDoc = await FirebaseFirestore.instance.collection('users').doc(currentUser.uid).get();
-                    final customerName = userDoc.data()?['fullName'] ?? 'Customer';
-
-                    await FirebaseFirestore.instance.collection('rides').doc(rideId).set({
-                      'rideId': rideId,
-                      'customerId': currentUser.uid,
-                      'customerName': customerName,
-                      'driverId': driver.id,
-                      'driverName': driver.name,
-                      'serviceType': widget.selectedCategory, // Added for filtering
-                      'fare': driver.fare,
-                      'fromLocation': widget.fromLocation,
-                      'toLocation': widget.toLocation,
-                      'fromCoordinates': _fromLocation != null ? {'lat': _fromLocation!.latitude, 'lng': _fromLocation!.longitude} : null,
-                      'toCoordinates': _toLocation != null ? {'lat': _toLocation!.latitude, 'lng': _toLocation!.longitude} : null,
-                      'status': 'pending',
-                      'timestamp': FieldValue.serverTimestamp(),
-                      'carModel': driver.carModel,
-                      'licensePlate': driver.licensePlate,
+                    // Update the existing ride document to 'accepted'
+                    String rideId = 'RIDE_${currentUser.uid}_${driver.id}';
+                    
+                    await FirebaseFirestore.instance.collection('rides').doc(rideId).update({
+                      'status': 'accepted',
+                      'acceptedAt': FieldValue.serverTimestamp(),
                     });
                     
                     Navigator.pop(context); // Close dialog
                     
-                    // Show a "Waiting" message
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Request sent! Waiting for driver to accept...'),
-                        duration: Duration(seconds: 10),
-                      ),
-                    );
-
+                    // The _listenForRideAcceptance (called via _listenForDriverOffers logic or direct) 
+                    // will handle navigation to the RideStartedScreen
                     _listenForRideAcceptance(rideId);
 
                   } catch (e) {
-                    print("❌ Error sending request: $e");
+                    print("❌ Error accepting driver: $e");
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+                    );
                   }
                 },
-                child: Text('Send Request', style: TextStyle(color: Colors.green)),
+                child: const Text('Accept', style: TextStyle(color: Colors.green, fontWeight: FontWeight.bold)),
               ),
             ],
           ),
@@ -956,18 +954,18 @@ class _FindRideScreenState extends State<FindRideScreen> {
       context: context,
       builder:
           (context) => AlertDialog(
-            title: Row(
+            title: const Row(
               children: [
                 Icon(Icons.map, color: HColors.primary),
                 SizedBox(width: 10),
                 Text('Full Map'),
               ],
             ),
-            content: Text('Full map screen will open here.'),
+            content: const Text('Full map screen will open here.'),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context),
-                child: Text('OK'),
+                child: const Text('OK'),
               ),
             ],
           ),
@@ -980,12 +978,12 @@ class _FindRideScreenState extends State<FindRideScreen> {
       context: context,
       builder:
           (context) => AlertDialog(
-            title: Text('Add More Stops'),
-            content: Text('This feature will allow you to add multiple stops.'),
+            title: const Text('Add More Stops'),
+            content: const Text('This feature will allow you to add multiple stops.'),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context),
-                child: Text('OK'),
+                child: const Text('OK'),
               ),
             ],
           ),

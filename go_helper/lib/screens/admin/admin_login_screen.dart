@@ -113,7 +113,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.admin_panel_settings, size: 80, color: HColors.primary),
+                  const Icon(Icons.admin_panel_settings, size: 80, color: HColors.primary),
                   const SizedBox(height: 15),
                   const Text(
                     'Admin Portal Access',

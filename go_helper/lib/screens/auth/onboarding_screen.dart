@@ -95,7 +95,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           },
           child: Row(
             children: [
-              Text(
+              const Text(
                 HTexts.skip,
                 style: TextStyle(
                   fontSize: 16,
